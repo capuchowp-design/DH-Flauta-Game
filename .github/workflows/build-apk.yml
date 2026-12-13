@@ -1,1 +1,171 @@
+name: Gerar APK
 
+on:
+  workflow_dispatch:      # botão "Run workflow" na aba Actions
+    inputs:
+      canal:
+        description: 'play = .aab para a Google Play (Billing, sem Pix) | apkpure = .apk com Pix'
+        type: choice
+        options: [play, apkpure]
+        default: play
+      anuncios_teste:
+        description: 'Marcado = anúncios de TESTE do Google (use nos testes). DESMARQUE só no build que vai para produção.'
+        type: boolean
+        default: true
+      liberar_tudo:
+        description: 'TESTE: libera todos os hinos, sem bloqueio nem prévia. Nunca use no build de produção.'
+        type: boolean
+        default: false
+  push:
+    tags: ['v*']          # ou crie uma tag v1.0.1, v1.0.2...
+
+env:
+  CANAL: ${{ inputs.canal || 'apkpure' }}   # tag v* continua gerando o APK de sempre
+  ADS_TESTE: ${{ inputs.anuncios_teste == false && 'false' || 'true' }}
+  LIBERAR_TUDO: ${{ inputs.liberar_tudo == true && 'true' || 'false' }}   # build de teste com tudo liberado
+  # ID do APP no AdMob da Flauta (formato ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY).
+  ADMOB_APP_ID: ca-app-pub-3940256099942544~3347511713
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar dependências
+        run: |
+          rm -f package-lock.json   # trava antiga (Capacitor 7) não combina com o package.json atual
+          npm install
+
+      - name: Conferir chave de assinatura (canal play)
+        if: env.CANAL == 'play'
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then
+            echo "::error::Canal play exige os secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD e KEY_ALIAS."
+            exit 1
+          fi
+
+      - name: Produção não pode sair liberada
+        if: env.CANAL == 'play' && env.ADS_TESTE == 'false' && env.LIBERAR_TUDO == 'true'
+        run: |
+          echo "::error::O build de PRODUÇÃO (anúncios reais) não pode ter 'liberar_tudo' marcado. Desmarque e rode de novo."
+          exit 1
+
+      - name: Conferir IDs de anúncio no build de produção (canal play)
+        if: env.CANAL == 'play' && env.ADS_TESTE == 'false'
+        run: |
+          if grep -q "3940256099942544" pro-config.js || echo "$ADMOB_APP_ID" | grep -q "3940256099942544"; then
+            echo "::error::Build de PRODUÇÃO com ID de anúncio de TESTE. Troque adRewardedId (pro-config.js) e ADMOB_APP_ID (este arquivo) pelos IDs reais do AdMob da Flauta."
+            exit 1
+          fi
+
+      - name: Montar pasta www
+        run: npm run prepare:www
+
+      - name: Criar projeto Android
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: ID do app AdMob no AndroidManifest (todos os canais)
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i "s#</application>#    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$ADMOB_APP_ID\"/>\n    </application>#" $M
+          grep -q "APPLICATION_ID" $M || { echo "::error::Não consegui inserir o ID do AdMob no AndroidManifest"; exit 1; }
+          # Permissão do ID de publicidade (Android 13+): exigida pela Play porque o app declara que usa anúncios
+          grep -q "permission.AD_ID" $M || sed -i "s#</manifest>#    <uses-permission android:name=\"com.google.android.gms.permission.AD_ID\"/>\n</manifest>#" $M
+          grep -q "permission.AD_ID" $M || { echo "::error::Não consegui inserir a permissão AD_ID no AndroidManifest"; exit 1; }
+
+      - name: Ícone do app
+        run: |
+          R=android/app/src/main/res
+          rm -rf $R/mipmap-anydpi-v26
+          for pair in mdpi:96 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=${pair%%:*}; s=${pair##*:}
+            cp icon-${s}x${s}.png $R/mipmap-$d/ic_launcher.png
+            cp icon-${s}x${s}.png $R/mipmap-$d/ic_launcher_round.png
+            cp icon-${s}x${s}.png $R/mipmap-$d/ic_launcher_foreground.png
+          done
+
+      - name: Versão do app
+        run: |
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -q "versionCode ${{ github.run_number }}" android/app/build.gradle || { echo "::error::Não consegui definir o versionCode no build.gradle (o Google Play recusaria a atualização)."; exit 1; }
+          echo "versionCode=${{ github.run_number }}"
+
+      - name: Compilar APK (apkpure)
+        if: env.CANAL == 'apkpure'
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+      - name: Compilar e assinar AAB (play)
+        if: env.CANAL == 'play'
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          cd android && chmod +x gradlew && ./gradlew bundleRelease && cd ..
+          echo "$KS_B64" | base64 -d > release.keystore
+          jarsigner -keystore release.keystore -storepass "$KS_PASS" -keypass "$KS_PASS" \
+            -signedjar dh-flauta-game.aab android/app/build/outputs/bundle/release/app-release.aab "$KS_ALIAS"
+          echo "AAB assinado com a SUA chave."
+
+      - name: Conferir permissão AD_ID dentro do AAB final (canal play)
+        if: env.CANAL == 'play'
+        run: |
+          unzip -p dh-flauta-game.aab base/manifest/AndroidManifest.xml | strings | grep -q "com.google.android.gms.permission.AD_ID" \
+            && echo "OK: permissão AD_ID presente no AAB." \
+            || { echo "::error::A permissão AD_ID NÃO está no AAB final."; exit 1; }
+
+      - name: Assinar com a sua chave (se existir) ou usar chave de teste
+        if: env.CANAL == 'apkpure'
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          IN=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          $BT/zipalign -p -f 4 $IN aligned.apk
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > release.keystore
+            export KS_PASS KS_ALIAS
+            $BT/apksigner sign --ks release.keystore --ks-key-alias "$KS_ALIAS" \
+              --ks-pass env:KS_PASS --key-pass env:KS_PASS \
+              --out dh-flauta-game.apk aligned.apk
+            echo "APK assinado com a SUA chave."
+          else
+            keytool -genkeypair -keystore teste.keystore -alias teste -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass android -keypass android -dname "CN=Teste"
+            $BT/apksigner sign --ks teste.keystore --ks-key-alias teste \
+              --ks-pass pass:android --key-pass pass:android \
+              --out dh-flauta-game.apk aligned.apk
+            echo "APK assinado com chave de TESTE (não use para publicar)."
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: env.CANAL == 'apkpure'
+        with:
+          name: dh-flauta-game-apk
+          path: dh-flauta-game.apk
+
+      - uses: actions/upload-artifact@v4
+        if: env.CANAL == 'play'
+        with:
+          name: dh-flauta-game-aab
+          path: dh-flauta-game.aab
