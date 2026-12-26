@@ -89,7 +89,7 @@ h1{margin:6px 0 4px;font-size:2rem;letter-spacing:.5px;background:linear-gradien
 .stat div{flex:1;background:#120a24;border:1px solid var(--line);border-radius:12px;padding:8px 4px}
 .stat b{display:block;font-size:1.15rem;color:var(--gold2)}
 .stat small{color:var(--mut);font-size:.7rem}
-/* GAME (paisagem: furos nas laterais, notas saem do centro) */
+/* GAME (retrato: furos nas laterais, notas saem do centro) */
 #sGame{background:#06030e}
 .ghud{display:flex;align-items:center;gap:8px;padding:4px calc(10px + env(safe-area-inset-right)) 4px calc(10px + env(safe-area-inset-left));flex:0 0 auto;background:linear-gradient(#1a1030,#0c0817)}
 .ghud .ibtn{height:34px;min-width:34px;font-size:1rem}
@@ -101,8 +101,8 @@ h1{margin:6px 0 4px;font-size:2rem;letter-spacing:.5px;background:linear-gradien
 .gsc small{display:block;font-size:.66rem;color:var(--mut)}
 .prog{height:3px;background:#2a1a4a;flex:0 0 auto}
 .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold3),var(--gold2))}
-#staffWrap{flex:0 0 clamp(52px,19dvh,86px);position:relative;background:#0f0820;border-bottom:1px solid var(--line)}
-#hw{flex:1;position:relative;min-height:0;overflow:hidden;--colw:clamp(112px,19vw,170px)}
+#staffWrap{flex:0 0 clamp(56px,15dvh,110px);position:relative;background:#0f0820;border-bottom:1px solid var(--line)}
+#hw{flex:1;position:relative;min-height:0;overflow:hidden;--colw:clamp(96px,30vw,150px)}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cdn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:5rem;font-weight:900;color:var(--gold2);text-shadow:0 0 30px #ff5fa8;pointer-events:none;z-index:3}
 .hcol{position:absolute;top:0;bottom:0;width:var(--colw);display:flex;flex-direction:column;z-index:2;padding:0 6px calc(2px + env(safe-area-inset-bottom))}
@@ -113,16 +113,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #colL .hrow{justify-content:flex-end}
 #colR .hrow{justify-content:flex-start}
 .hb{border:0;padding:0;position:relative;border-radius:50%;touch-action:none;flex:0 0 auto;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
-.hb.full{height:84%;max-height:74px;aspect-ratio:1;background:repeating-conic-gradient(from 0deg,#ffa6d0 0 3deg,#8e2a62 3deg 6deg);
+.hb.full{height:92%;max-height:96px;aspect-ratio:1;background:repeating-conic-gradient(from 0deg,#ffa6d0 0 3deg,#8e2a62 3deg 6deg);
  box-shadow:0 5px 0 #7a1850,0 9px 0 #2e0a1e,0 12px 16px #000c,inset 0 2px 3px #fff9;transition:transform .03s}
 .hb.full::before{content:"";position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle at 36% 28%,#fff2fa 0,#ff8cc0 30%,#d6489a 68%,#7a1850 100%);box-shadow:inset 0 -4px 7px #0007,inset 0 2px 3px #fffa,0 0 0 2px #55103a}
 .hb.full b{position:relative;z-index:1;color:#2e0a1e;font-size:clamp(.85rem,4.2dvh,1.4rem);font-weight:900}
-.hb.half{height:52%;max-height:42px;aspect-ratio:1;background:radial-gradient(circle at 34% 26%,#f0fffb 0,#a6f7e0 24%,#18bc98 60%,#07604c 100%);box-shadow:0 4px 0 #07604c,0 7px 10px #000b,inset 0 2px 3px #fff9,0 0 0 2px #a3236a}
+.hb.half{height:56%;max-height:52px;aspect-ratio:1;background:radial-gradient(circle at 34% 26%,#f0fffb 0,#a6f7e0 24%,#18bc98 60%,#07604c 100%);box-shadow:0 4px 0 #07604c,0 7px 10px #000b,inset 0 2px 3px #fff9,0 0 0 2px #a3236a}
 .hb.half b{color:#04382c;font-size:clamp(.7rem,3.2dvh,1.05rem);font-weight:900}
 .hb.down{transform:translateY(5px);filter:brightness(1.18);box-shadow:0 0 0 #7a1850,0 2px 0 #2e0a1e,0 5px 8px #000b,0 0 30px #ff7fc0cc,inset 0 2px 3px #fff9}
-#rot{display:none;position:absolute;inset:0;z-index:9;background:#06030ef2;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:1.15rem;font-weight:700;color:var(--gold2);line-height:1.5}
-#rot span{display:block;font-size:3.2rem;margin-bottom:8px}
-@media (orientation:portrait){#sGame.on #rot{display:flex}}
 </style>
 </head>
 <body>
@@ -184,7 +181,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div class="prog"><i id="gProg"></i></div>
   <div id="staffWrap"><canvas id="cStaff"></canvas></div>
   <div id="hw"><canvas id="cHw"></canvas><div id="colL" class="hcol"></div><div id="colR" class="hcol"></div><div id="cdn"></div></div>
-  <div id="rot"><div><span>📱↻</span>Gire o celular para deitado<br><small style="font-weight:400;color:var(--mut)">Os furos da flauta ficam nas laterais da tela.</small></div></div>
 </div>
 
 <!-- PRONTO -->
@@ -232,7 +228,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div class="panel">
     <h2>Como jogar</h2>
     <ol class="howt">
-      <li>Deite o celular. Os <b>furos da flauta</b> ficam nas duas laterais: uma mão de cada lado (polegar <b>T</b> e furos <b>1 a 7</b>).</li>
+      <li>Segure o celular <b>em pé (retrato)</b>, do jeito que conseguir apertar os furos. Os <b>furos da flauta</b> ficam nas duas laterais da tela: uma mão de cada lado (polegar <b>T</b> e furos <b>1 a 7</b>).</li>
       <li>As <b>notas saem do centro</b> e correm para o furo que você deve <b>tampar</b>. Quando chegarem no anel, seus dedos precisam estar na <b>posição</b> da nota. Não precisa bater: o jogo reconhece a posição.</li>
       <li>Furo <b>sem nota</b> = dedo <b>fora</b> da tela (furo aberto). Nota repetida? Continue segurando os furos.</li>
       <li>Nota com <b>½</b>: cubra só <b>metade</b>. No polegar é a pinça; nos furos 6 e 7, toque no botão azul <b>½</b> ao lado do furo.</li>
@@ -755,7 +751,7 @@ let cH,xH,cS,xS,dpr=1,rafId=0,pumpId=0,wake=null;
 function sizeCanvases(){dpr=Math.min(window.devicePixelRatio||1,window.LITE?1.5:2.5);
     ['cHw','cStaff'].forEach(id=>{const c=$(id),r=c.getBoundingClientRect();c.width=Math.max(2,Math.round(r.width*dpr));c.height=Math.max(2,Math.round(r.height*dpr));});
     cH=$('cHw');xH=cH.getContext('2d');cS=$('cStaff');xS=cS.getContext('2d');if(G&&G.lane)measureHoles();}
-window.addEventListener('resize',()=>{if($('sGame').classList.contains('on')&&G.state!=='idle'){sizeCanvases();G.staffL=null;if(G.state==='play'&&window.innerHeight>window.innerWidth)pauseGame();}});
+window.addEventListener('resize',()=>{if($('sGame').classList.contains('on')&&G.state!=='idle'){sizeCanvases();G.staffL=null;}});
 async function unlockAudio(){
     if(window.Tone){try{await Tone.start();}catch(e){}}else{try{await rawCtx().resume();}catch(e){}}
     await initAudio();
@@ -763,7 +759,7 @@ async function unlockAudio(){
 async function startGame(){
     await unlockAudio();
     go('sGame');
-    try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
+    try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('portrait').catch(()=>{});}catch(e){}
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     launch();
 }

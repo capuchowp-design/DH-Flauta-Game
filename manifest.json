@@ -4,7 +4,7 @@
   "description": "Game de flauta doce estilo Guitar Hero para aprender os hinos: tampe os furos na hora certa e toque a melodia.",
   "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "any",
+  "orientation": "portrait",
   "background_color": "#0c0817",
   "theme_color": "#0c0817",
   "lang": "pt-BR",
