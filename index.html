@@ -8,10 +8,22 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+/* Modo leve (padrão Violino/Piano): automático em aparelho fraco, botão ⚡ ou ?lite=1 */
+window.LITE=(function(){try{
+  var q=new URLSearchParams(location.search).get('lite');
+  if(q==='1')return true; if(q==='0')return false;
+  var saved=localStorage.getItem('flauta-game-lite');
+  if(saved==='1')return true; if(saved==='0')return false;
+  return (navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);
+}catch(e){return false;}})();
+if(window.LITE)document.documentElement.classList.add('lite');
+</script>
 <script src="pro-config.js"></script>
 <script src="lib/Tone.js"></script>
 <script>window.Tone||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"><\/script>')</script>
 <style>
+html.lite *,html.lite *::before,html.lite *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important}
 :root{--gold:#ff5fa8;--gold2:#ffe0f0;--gold3:#a3236a;--bg:#0c0817;--card:#1a1030;--line:#40297a;--txt:#f6f0fb;--mut:#a595c7;--ok:#6ff2d0;--bad:#ff6b6b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -144,6 +156,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <button class="big alt" id="bSet">⚙ Configurações</button>
   <button class="big alt" id="bPro">⭐ Pro</button>
   <button class="big alt" id="bHow">❓ Como jogar</button>
+  <button class="big alt" id="bLite">⚡ Modo leve</button>
+  <button class="big alt" id="bOffline">⬇ Baixar áudios para usar offline</button>
   <div class="foot">Hinos 1 a 480 · Voz de soprano · Flauta doce soprano · Digitação barroca</div>
 </div>
 
@@ -669,7 +683,7 @@ function initAudio(){
     if(!window.Tone){AU.mode='none';setBadge();AU.promise=Promise.resolve();return AU.promise;}
     AU.promise=(async()=>{
         let out=Tone.getDestination();
-        try{const lim=new Tone.Limiter(-1).connect(out);const rev=new Tone.Reverb({decay:2,preDelay:.012,wet:.14}).connect(lim);await rev.generate();out=rev;}catch(e){}
+        try{const lim=new Tone.Limiter(-1).connect(out);out=lim;if(!window.LITE){const rev=new Tone.Reverb({decay:2,preDelay:.012,wet:.14}).connect(lim);await rev.generate();out=rev;}}catch(e){}
         AU.out=out;
         const okSampler=s=>{AU.sampler=s;AU.mode='flauta';AU.ready=true;applyVol();
             if(AU.synth){const o=AU.synth;setTimeout(()=>{try{o.releaseAll();o.dispose();}catch(e){}},2500);AU.synth=null;}setBadge();return true;};
@@ -738,7 +752,7 @@ $('rGo').onclick=()=>{ $('mReady').classList.remove('on'); startGame(); };
 
 /* ---------- jogo ---------- */
 let cH,xH,cS,xS,dpr=1,rafId=0,pumpId=0,wake=null;
-function sizeCanvases(){dpr=Math.min(window.devicePixelRatio||1,2.5);
+function sizeCanvases(){dpr=Math.min(window.devicePixelRatio||1,window.LITE?1.5:2.5);
     ['cHw','cStaff'].forEach(id=>{const c=$(id),r=c.getBoundingClientRect();c.width=Math.max(2,Math.round(r.width*dpr));c.height=Math.max(2,Math.round(r.height*dpr));});
     cH=$('cHw');xH=cH.getContext('2d');cS=$('cStaff');xS=cS.getContext('2d');if(G&&G.lane)measureHoles();}
 window.addEventListener('resize',()=>{if($('sGame').classList.contains('on')&&G.state!=='idle'){sizeCanvases();G.staffL=null;if(G.state==='play'&&window.innerHeight>window.innerWidth)pauseGame();}});
@@ -902,13 +916,14 @@ window.addEventListener('keydown',e=>{ if(!$('sGame').classList.contains('on'))r
 window.addEventListener('keyup',e=>{ if(!(e.key in KEYS))return; ctlUp(KEYS[e.key],0); });
 
 /* ---------- desenho ---------- */
+let _lastDraw=0; /* modo leve: desenho a ~30 quadros/s; lógica/acerto continuam a cada quadro */
 function frame(){
     if(!G||G.state!=='play')return;
     const t=tNow();
     checkPosition(t);
     const maxW=.22*HW();
     G.chart.forEach(n=>{ if(n.st===0&&t>n.t+maxW){n.st=2;G.misses++;G.combo=0;G.pops.push({txt:'Errou',c:'#ff6b6b',t});updateHud();} });
-    drawStage(t);drawStaff(t);
+    const _now=performance.now();if(!window.LITE||_now-_lastDraw>=33){_lastDraw=_now;drawStage(t);drawStaff(t);}
     $('gProg').style.width=Math.max(0,Math.min(100,t/G.end*100))+'%';
     const rest=G.cdEnd-t;$('cdn').textContent=rest>0?Math.ceil(rest):'';
     if(t>G.end){finishGame();return;}
@@ -937,11 +952,11 @@ function drawStage(t){
         [-1,1].forEach(s=>{const x=cx+s*D*p;c.beginPath();c.moveTo(x,H*.03);c.lineTo(x,H*.97);c.stroke();});}
     // boca da flauta (origem das notas)
     const gl=c.createLinearGradient(cx-14*dpr,0,cx+14*dpr,0);gl.addColorStop(0,'rgba(255,194,224,0)');gl.addColorStop(.5,'rgba(255,194,224,.9)');gl.addColorStop(1,'rgba(255,194,224,0)');
-    c.fillStyle=gl;c.shadowColor='#ff7fc0';c.shadowBlur=16*dpr;c.fillRect(cx-14*dpr,H*.02,28*dpr,H*.96);c.shadowBlur=0;
+    c.fillStyle=gl;c.shadowColor='#ff7fc0';c.shadowBlur=window.LITE?0:(16*dpr);c.fillRect(cx-14*dpr,H*.02,28*dpr,H*.96);c.shadowBlur=0;
     // alvos
     for(let i=0;i<8;i++){const x=hx[i],y=hy[i];if(x===undefined)continue;
         c.strokeStyle=G.lane[i]?'#ffc2e0':'rgba(255,194,224,.55)';c.lineWidth=(G.lane[i]?3.5:2)*dpr;
-        c.shadowColor='#ff7fc0';c.shadowBlur=(G.lane[i]?18:6)*dpr;c.beginPath();c.arc(x,y,R0*1.18,0,6.3);c.stroke();c.shadowBlur=0;}
+        c.shadowColor='#ff7fc0';c.shadowBlur=window.LITE?0:((G.lane[i]?18:6)*dpr);c.beginPath();c.arc(x,y,R0*1.18,0,6.3);c.stroke();c.shadowBlur=0;}
     // notas
     for(const n of G.chart){
         const tb=n.t,te=n.t+n.d;
@@ -969,7 +984,7 @@ function drawNoteDot(c,n,i,s,t,LA,cx,R0){
     if(n.d>.3&&Math.abs(xh-xt)>r){   // cauda (nota longa)
         const g=c.createLinearGradient(xt,0,xh,0);g.addColorStop(0,fillB+'00');g.addColorStop(1,fillB);
         c.strokeStyle=g;c.lineWidth=r*.7;c.lineCap='round';c.beginPath();c.moveTo(xt,y);c.lineTo(xh,y);c.stroke();c.lineCap='butt';}
-    if(n.st===0){c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=10*dpr*sc;c.shadowOffsetY=4*dpr*sc;}
+    if(n.st===0){c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=window.LITE?0:(10*dpr*sc);c.shadowOffsetY=4*dpr*sc;}
     const g2=c.createRadialGradient(xh-r*.3,y-r*.35,r*.1,xh,y,r);g2.addColorStop(0,fillA);g2.addColorStop(1,fillB);
     c.fillStyle=g2;c.beginPath();c.arc(xh,y,r,0,6.3);c.fill();
     c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
@@ -1343,6 +1358,39 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceW
 setTimeout(()=>{try{initAudio();}catch(e){}},1200);
 proInit();
 
+</script>
+<script>
+/* Modo leve: botão ⚡ guarda a escolha e reinicia (sem o ?lite= da visita) */
+(function(){var b=document.getElementById('bLite');if(!b)return;
+  b.textContent=window.LITE?'⚡ Modo leve: ligado':'⚡ Modo leve: desligado';
+  b.title=window.LITE?'Modo leve ligado (celular fraco) — tocar para desligar':'Modo leve desligado — tocar para ligar';
+  b.onclick=function(){try{localStorage.setItem('flauta-game-lite',window.LITE?'0':'1');}catch(e){}
+    try{var u=new URL(location.href);u.searchParams.delete('lite');location.href=u.toString();}catch(e){location.reload();}};})();
+</script>
+<script>
+/* Baixar áudios para usar offline (PWA): guarda os sons do app no Cache Storage.
+   No APK os sons já vão dentro do app; aqui é para a versão web instalada. */
+(function(){var b=document.getElementById('bOffline');if(!b)return;
+  var FILES=["sons/flauta/index.json", "sons/flauta/C4.mp3", "sons/flauta/Ds4.mp3", "sons/flauta/Fs4.mp3", "sons/flauta/A4.mp3", "sons/flauta/C5.mp3", "sons/flauta/Ds5.mp3", "sons/flauta/Fs5.mp3", "sons/flauta/A5.mp3", "sons/flauta/C6.mp3", "sons/flauta/Ds6.mp3", "sons/flauta/Fs6.mp3", "sons/flauta/A6.mp3", "sons/flauta/C7.mp3"],CACHE='dh-flauta-game-audios-v1';
+  var native=false;try{var C=window.Capacitor;native=!!(C&&C.isNativePlatform&&C.isNativePlatform());}catch(e){}
+  if(native){b.textContent='✓ Áudios já estão no app';b.disabled=true;return;}
+  if(!('caches' in window)){b.textContent='⬇ Áudios offline (não suportado aqui)';b.disabled=true;return;}
+  function label(done){b.textContent=done>=FILES.length?'✓ Áudios offline ('+FILES.length+'/'+FILES.length+')':'⬇ Baixar áudios para usar offline';}
+  caches.open(CACHE).then(function(c){return Promise.all(FILES.map(function(f){return c.match(f);}));})
+    .then(function(r){label(r.filter(Boolean).length);}).catch(function(){});
+  b.onclick=function(){b.disabled=true;
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+    caches.open(CACHE).then(function(c){var done=0,ok=0,i=0;
+      function next(){if(i>=FILES.length)return Promise.resolve();var f=FILES[i++];
+        return c.match(f).then(function(hit){if(hit){ok++;done++;b.textContent='⬇ Áudios: '+done+'/'+FILES.length;return next();}
+          return fetch(f).then(function(r){if(!r.ok)throw new Error(r.status);return c.put(f,r);})
+            .then(function(){ok++;}).catch(function(){})
+            .then(function(){done++;b.textContent='⬇ Áudios: '+done+'/'+FILES.length;return next();});});}
+      return Promise.all([next(),next(),next(),next()]).then(function(){
+        b.disabled=false;
+        b.textContent=ok>=FILES.length?'✓ Áudios offline ('+FILES.length+'/'+FILES.length+')':'⚠ Áudios: '+ok+'/'+FILES.length+' — tocar para tentar de novo';});
+    }).catch(function(){b.disabled=false;b.textContent='⚠ Não deu para baixar — tocar de novo';});};
+})();
 </script>
 </body>
 </html>

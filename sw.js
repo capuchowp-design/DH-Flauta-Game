@@ -1,8 +1,9 @@
 // Mude este número a CADA publicação nova no GitHub (v3 -> v4 -> v5...)
-const CACHE_NAME = 'dh-flauta-game-v1';
+const CACHE_NAME = 'dh-flauta-game-v2';
+const AUDIO_CACHE = 'dh-flauta-game-audios-v1'; // sons/hinos baixados: não apaga quando o app atualiza
 const CORE = ['./', './index.html', './manifest.json', './pro-config.js'];
 const EXTRA = [
-  './icon-192x192.png', './icon-512x512.png', './apple-touch-icon.png', './favicon-32x32.png',
+  './lib/Tone.js', './icon-192x192.png', './icon-512x512.png', './apple-touch-icon.png', './favicon-32x32.png',
   'https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js',
   'https://cdn.jsdelivr.net/fontsource/fonts/inter@5/latin.css'
 ];
@@ -25,7 +26,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME && k !== AUDIO_CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -35,11 +36,15 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Amostras do piano (Salamander): cache primeiro. Baixa uma vez e depois toca rápido e até offline.
-  if (url.hostname === 'tonejs.github.io' || (url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('/Tonejs/audio'))) {
+  // Sons do instrumento (locais ou reserva externa) e hinos (.mxl): cache primeiro,
+  // no cache de áudios que sobrevive às atualizações. Baixou uma vez, toca offline.
+  const isAudio = /\.(mp3|mxl)$/.test(url.pathname) ||
+    url.hostname === 'nbrosowsky.github.io' ||
+    (url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('/tonejs-instruments/'));
+  if (isAudio) {
     event.respondWith(
       caches.match(req).then(cached => cached || fetch(req).then(res => {
-        if (res && (res.status === 200 || res.type === 'opaque')) { const c = res.clone(); caches.open(CACHE_NAME).then(ca => ca.put(req, c)); }
+        if (res && (res.status === 200 || res.type === 'opaque')) { const cl = res.clone(); caches.open(AUDIO_CACHE).then(ca => ca.put(req, cl)); }
         return res;
       }))
     );

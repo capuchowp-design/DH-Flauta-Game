@@ -17,3 +17,7 @@ Game estilo Guitar Hero para aprender os hinos na **flauta doce soprano**, tocan
 ## Publicar
 Suba tudo no GitHub Pages. A cada versão nova, mude `CACHE_NAME` em `sw.js`.
 Para o APK: Actions → "Gerar APK". Os IDs do AdMob vêm como TESTE: troque antes de publicar (veja `PUBLICAR-PLAY.md`).
+
+## Modo leve e offline
+- **Modo leve ⚡**: liga sozinho em celular fraco (memória ≤ 2 GB ou ≤ 4 núcleos), pelo botão ⚡ na tela inicial ou com `?lite=1` no endereço (`?lite=0` desliga naquela visita). Desliga animações/sombras, limita a resolução do desenho (DPR ≤ 1,5), tira o reverb e desenha a ~30 quadros/s — a lógica de acerto e o som continuam no tempo normal, sem mudar a jogabilidade.
+- **Áudios offline**: botão "⬇ Baixar áudios para usar offline" na tela inicial guarda os sons da flauta (`sons/flauta/`) no aparelho para a versão web/PWA; no APK os sons já vão dentro do app. Hinos abertos também ficam em cache.
