@@ -105,11 +105,11 @@ h1{margin:6px 0 4px;font-size:2rem;letter-spacing:.5px;background:linear-gradien
 #hw{flex:1;position:relative;min-height:0;overflow:hidden;--colw:clamp(96px,30vw,150px)}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cdn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:5rem;font-weight:900;color:var(--gold2);text-shadow:0 0 30px #ff5fa8;pointer-events:none;z-index:3}
-.hcol{position:absolute;top:0;bottom:0;width:var(--colw);display:flex;flex-direction:column;z-index:2;padding:0 6px calc(2px + env(safe-area-inset-bottom))}
-#colL{left:0;padding-left:calc(6px + env(safe-area-inset-left))}
-#colR{right:0;padding-right:calc(6px + env(safe-area-inset-right))}
+.hcol{position:absolute;top:0;bottom:0;width:var(--colw);display:flex;flex-direction:column;justify-content:center;z-index:2;padding:0 6px calc(2px + env(safe-area-inset-bottom))}
+#colL{left:0;padding-left:calc(6px + env(safe-area-inset-left));transform:translateY(3dvh)}
+#colR{right:0;padding-right:calc(6px + env(safe-area-inset-right));transform:translateY(-9dvh)}
 .hcap{flex:0 0 auto;font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);text-align:center;padding:2px 0 0;pointer-events:none}
-.hrow{flex:1;min-height:0;display:flex;align-items:center;gap:7px;touch-action:none}
+.hrow{flex:0 0 clamp(74px,11.5dvh,104px);min-height:0;display:flex;align-items:center;gap:7px;touch-action:none}
 #colL .hrow{justify-content:flex-end}
 #colR .hrow{justify-content:flex-start}
 .hb{border:0;padding:0;position:relative;border-radius:50%;touch-action:none;flex:0 0 auto;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
