@@ -228,12 +228,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div class="panel">
     <h2>Como jogar</h2>
     <ol class="howt">
-      <li>Segure o celular <b>em pé (retrato)</b>, do jeito que conseguir apertar os furos. Os <b>furos da flauta</b> ficam nas duas laterais da tela: <b>mão esquerda com 3 furos</b> (1 a 3) e <b>mão direita com 4 furos</b> (4 a 7), como na flauta de verdade — o furo de trás (polegar) o jogo faz sozinho.</li>
+      <li>Segure o celular <b>em pé (retrato)</b>, do jeito que conseguir apertar os furos. Os <b>furos da flauta</b> ficam nas duas laterais da tela: <b>4 furos do lado esquerdo</b> da tela (4 a 7, mão de baixo) e <b>3 furos do lado direito</b> (1 a 3, mão de cima) — espelhado, porque segurando o celular para tocar é assim que as mãos ficam — o furo de trás (polegar) o jogo faz sozinho.</li>
       <li>As <b>notas saem do centro</b> e correm para o furo que você deve <b>tampar</b>. Quando chegarem no anel, seus dedos precisam estar na <b>posição</b> da nota. Não precisa bater: o jogo reconhece a posição.</li>
       <li>Furo <b>sem nota</b> = dedo <b>fora</b> da tela (furo aberto). Nota repetida? Continue segurando os furos.</li>
       <li>Nota com <b>½</b> nos furos 6 e 7: toque no botão azul <b>½</b> ao lado do furo.</li>
       <li>Ao acertar, a nota <b>toca</b>. As outras vozes tocam sozinhas ao fundo.</li>
-      <li>A voz padrão é o <b>soprano</b> (a melodia). Em <b>Configurações</b> você escolhe se a tela é <b>espelhada</b> (celular com a traseira no peito: esquerda da tela = mão direita) ou normal.</li>
+      <li>A voz padrão é o <b>soprano</b> (a melodia). A tela já vem <b>espelhada</b> para segurar o celular ao contrário, como tocando flauta de verdade.</li>
       <li>No teclado: <b>1 a 7</b> = furos 1…7 (com Shift = meio furo nos furos 6 e 7).</li>
     </ol>
     <div class="row"><button class="big" id="hClose">Entendi</button></div>
@@ -885,7 +885,7 @@ function bindHB(el,i,st){
 // monta as duas colunas de furos nas laterais. Espelhado (celular com a traseira no peito): a esquerda da tela é a mão DIREITA.
 function buildHoles(){
     const L=$('colL'),R=$('colR');L.innerHTML='';R.innerHTML='';
-    const left=[1,2,3],right=[4,5,6,7]; /* esquerda 3 furos, direita 4 (sem polegar) */
+    const left=[4,5,6,7],right=[1,2,3]; /* espelhado p/ quem segura o celular ao contrario: olhando a tela, 4 furos a esquerda e 3 a direita */
     const mk=(box,list,isLeft)=>{
         const cap=document.createElement('div');cap.className='hcap';cap.textContent=list[0]===1?'mão esquerda · 3':'mão direita · 4';box.appendChild(cap);
         list.forEach(i=>{
