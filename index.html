@@ -228,13 +228,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div class="panel">
     <h2>Como jogar</h2>
     <ol class="howt">
-      <li>Segure o celular <b>em pé (retrato)</b>, do jeito que conseguir apertar os furos. Os <b>furos da flauta</b> ficam nas duas laterais da tela: uma mão de cada lado (polegar <b>T</b> e furos <b>1 a 7</b>).</li>
+      <li>Segure o celular <b>em pé (retrato)</b>, do jeito que conseguir apertar os furos. Os <b>furos da flauta</b> ficam nas duas laterais da tela: <b>mão esquerda com 3 furos</b> (1 a 3) e <b>mão direita com 4 furos</b> (4 a 7), como na flauta de verdade — o furo de trás (polegar) o jogo faz sozinho.</li>
       <li>As <b>notas saem do centro</b> e correm para o furo que você deve <b>tampar</b>. Quando chegarem no anel, seus dedos precisam estar na <b>posição</b> da nota. Não precisa bater: o jogo reconhece a posição.</li>
       <li>Furo <b>sem nota</b> = dedo <b>fora</b> da tela (furo aberto). Nota repetida? Continue segurando os furos.</li>
-      <li>Nota com <b>½</b>: cubra só <b>metade</b>. No polegar é a pinça; nos furos 6 e 7, toque no botão azul <b>½</b> ao lado do furo.</li>
+      <li>Nota com <b>½</b> nos furos 6 e 7: toque no botão azul <b>½</b> ao lado do furo.</li>
       <li>Ao acertar, a nota <b>toca</b>. As outras vozes tocam sozinhas ao fundo.</li>
       <li>A voz padrão é o <b>soprano</b> (a melodia). Em <b>Configurações</b> você escolhe se a tela é <b>espelhada</b> (celular com a traseira no peito: esquerda da tela = mão direita) ou normal.</li>
-      <li>No teclado: <b>1 a 8</b> = T,1…7 (com Shift = meio furo).</li>
+      <li>No teclado: <b>1 a 7</b> = furos 1…7 (com Shift = meio furo nos furos 6 e 7).</li>
     </ol>
     <div class="row"><button class="big" id="hClose">Entendi</button></div>
   </div>
@@ -527,7 +527,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),2600);}
 
 /* ---------- configurações ---------- */
-const SET_DEF={subdiv:false,subUnit:'auto',voice:0,mirror:true,fing:'barroca',speed:100,mode:'normal',fall:'normal',win:'normal',names:'solfa',backing:true,backVol:55,vol:90,staff:true,vibrate:true,latency:0};
+const SET_DEF={subdiv:false,subUnit:'auto',voice:0,mirror:false,fing:'barroca',speed:100,mode:'normal',fall:'normal',win:'normal',names:'solfa',backing:true,backVol:55,vol:90,staff:true,vibrate:true,latency:0};
 const S=Object.assign({},SET_DEF,store.get('dhfl_set',{}));
 const saveS=()=>store.set('dhfl_set',S);
 
@@ -545,7 +545,7 @@ const FING_NAMES={barroca:'Barroca (inglesa)'};
 const RLO=72,RHI=98;                                  // alcance usado: Dó5 a Ré7
 const HAS_HALF=[true,false,false,false,false,false,true,true];
 function fingStr(m){const t=FING[S.fing]||FING.barroca;return t[m]||FING.barroca[m]||'........';}
-function fingMask(m){const s=fingStr(m);let k=0;for(let i=0;i<8;i++){const c=s[i];k|=(c==='#'?2:c==='h'?1:0)<<(2*i);}return k;}   // 2 bits por furo: 0 aberto · 1 meio · 2 fechado
+function fingMask(m){const s=fingStr(m);let k=0;for(let i=1;i<8;i++) /* polegar (atrás) automático: jogador usa só 3+4 furos da frente */{const c=s[i];k|=(c==='#'?2:c==='h'?1:0)<<(2*i);}return k;}   // 2 bits por furo: 0 aberto · 1 meio · 2 fechado
 function recFold(m){while(m>RHI)m-=12;while(m<RLO)m+=12;return m;}
 // A flauta doce soprano soa de Dó5 a Ré7: sobe-se a voz em oitavas inteiras no deslocamento que deixa menos notas fora desse alcance (as poucas que sobram são dobradas de oitava).
 function recOct(mids){if(!mids.length)return 0;let best=0,bc=1e9;for(let o=0;o<=48;o+=12){let c=0;for(const m of mids){const x=m+o;if(x<RLO||x>RHI)c++;}if(c<bc){bc=c;best=o;}}return best;}
@@ -732,7 +732,6 @@ function drawReadyBase(){
         b.onclick=()=>{CUR.vid=v.id;drawReady();};box.appendChild(b);});
     $('rSpd').value=Math.round(CUR.spd*100);$('rSpdV').textContent=Math.round(CUR.spd*100)+'%';
     const mk=(id,opts,key,after)=>{const m=$(id);m.innerHTML='';opts.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=S[key]===k?'on':'';b.onclick=()=>{S[key]=k;saveS();after&&after();drawReady();};m.appendChild(b);});};
-    mk('rKey',[[true,'Espelhado (traseira no peito)'],[false,'Normal (tela p/ mim)']],'mirror');
     const m=$('rMode');m.innerHTML='';
     [['normal','Normal (digitação)'],['facil','Fácil (só o tempo)']].forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=CUR.mode===k?'on':'';b.onclick=()=>{CUR.mode=k;drawReady();};m.appendChild(b);});
 }
@@ -831,7 +830,7 @@ const HW=()=>WIN[S.win]||1;
 const HOLE_LBL=['T','1','2','3','4','5','6','7'];
 const HOLE_NAME=['Polegar (atrás)','Furo 1 (indicador esquerdo)','Furo 2 (médio esquerdo)','Furo 3 (anelar esquerdo)','Furo 4 (indicador direito)','Furo 5 (médio direito)','Furo 6 (anelar direito)','Furo 7 (mindinho direito)'];
 function haptic(ms){if(S.vibrate&&navigator.vibrate){try{navigator.vibrate(ms);}catch(e){}}}
-function holdMask(){let k=0;for(let i=0;i<8;i++)k|=(G.lane[i]||0)<<(2*i);return k;}
+function holdMask(){let k=0;for(let i=1;i<8;i++)k|=(G.lane[i]||0)<<(2*i);return k;}
 function paintHole(i){
     const f=document.querySelector('.hb[data-h="'+i+'"][data-s="2"]'),h=document.querySelector('.hb[data-h="'+i+'"][data-s="1"]');
     f&&f.classList.toggle('down',G.lane[i]===2);h&&h.classList.toggle('down',G.lane[i]===1);
@@ -886,9 +885,9 @@ function bindHB(el,i,st){
 // monta as duas colunas de furos nas laterais. Espelhado (celular com a traseira no peito): a esquerda da tela é a mão DIREITA.
 function buildHoles(){
     const L=$('colL'),R=$('colR');L.innerHTML='';R.innerHTML='';
-    const lh=[0,1,2,3],rh=[4,5,6,7],left=S.mirror?rh:lh,right=S.mirror?lh:rh;
+    const left=[1,2,3],right=[4,5,6,7]; /* esquerda 3 furos, direita 4 (sem polegar) */
     const mk=(box,list,isLeft)=>{
-        const cap=document.createElement('div');cap.className='hcap';cap.textContent=list[0]===0?'mão esquerda':'mão direita';box.appendChild(cap);
+        const cap=document.createElement('div');cap.className='hcap';cap.textContent=list[0]===1?'mão esquerda · 3':'mão direita · 4';box.appendChild(cap);
         list.forEach(i=>{
             const row=document.createElement('div');row.className='hrow';
             const f=document.createElement('button');f.className='hb full';f.dataset.h=i;f.dataset.s=2;f.setAttribute('aria-label',HOLE_NAME[i]);f.innerHTML='<b>'+HOLE_LBL[i]+'</b>';bindHB(f,i,2);
@@ -906,7 +905,7 @@ function measureHoles(){
     document.querySelectorAll('.hb.full').forEach(b=>{const r=b.getBoundingClientRect(),i=+b.dataset.h;
         G.hx[i]=(r.left+r.width/2-sr.left)*dpr;G.hy[i]=(r.top+r.height/2-sr.top)*dpr;G.rowH=Math.max(G.rowH,r.height*dpr);});
 }
-const KEYS={'1':0,'2':1,'3':2,'4':3,'5':4,'6':5,'7':6,'8':7,'!':0,'@':1,'#':2,'$':3,'%':4,'¨':5,'&':6,'*':7};
+const KEYS={'1':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'!':1,'@':2,'#':3,'$':4,'%':5,'¨':6,'&':7};
 window.addEventListener('keydown',e=>{ if(!$('sGame').classList.contains('on'))return; if(e.key==='Escape'){pauseGame();return;}
     if(!(e.key in KEYS)||e.repeat)return; e.preventDefault(); ctlDown(KEYS[e.key],e.shiftKey?1:2); });
 window.addEventListener('keyup',e=>{ if(!(e.key in KEYS))return; ctlUp(KEYS[e.key],0); });
@@ -929,7 +928,7 @@ function frame(){
 function drawStage(t){
     const c=xH,W=cH.width,H=cH.height,LA=LOOK[S.fall]||2.6,cx=W/2;
     c.clearRect(0,0,W,H);
-    if(!G.hx||G.hx.length<8)measureHoles();
+    if(!G.hx||!G.hx[7])measureHoles();
     const hx=G.hx,hy=G.hy,rowH=G.rowH||H/4.4,R0=rowH*.36;
     const bg=c.createRadialGradient(cx,H/2,0,cx,H/2,W*.55);bg.addColorStop(0,'#1c1038');bg.addColorStop(1,'#06030e');
     c.fillStyle=bg;c.fillRect(0,0,W,H);
@@ -942,7 +941,7 @@ function drawStage(t){
     }
     c.lineCap='butt';
     // tempo forte: marcas que também saem do centro
-    const D=Math.abs(hx[0]-cx)||W*.3,beat=60/G.bpm;
+    const D=Math.abs(hx[1]-cx)||W*.3,beat=60/G.bpm;
     for(let b=Math.ceil(t/beat);b*beat<=t+LA;b++){const p=1-(b*beat-t)/LA;if(p<0||p>1.02)continue;
         c.strokeStyle='rgba(255,95,168,'+(.2*(1-p*.6))+')';c.lineWidth=1.5*dpr;
         [-1,1].forEach(s=>{const x=cx+s*D*p;c.beginPath();c.moveTo(x,H*.03);c.lineTo(x,H*.97);c.stroke();});}
@@ -1061,7 +1060,6 @@ function renderSettings(){
         const i=r.children[0],o=r.children[1];i.value=S[key];o.textContent=fmt(S[key]);
         i.oninput=()=>{S[key]=+i.value;o.textContent=fmt(S[key]);saveS();after&&after();};};
     seg('Voz padrão','A flauta doce toca o soprano (a melodia). Como a flauta soprano começa no Dó5, a voz sobe uma ou mais oitavas inteiras até caber.','voice',[[0,'Soprano'],[1,'Contralto'],[2,'Tenor'],[3,'Baixo']]);
-    seg('Posição das mãos','Espelhado: celular com a traseira no peito (tela para fora), então a esquerda da tela é a sua mão DIREITA. Normal: tela virada para você, esquerda da tela = mão esquerda.','mirror',[[true,'Espelhado'],[false,'Normal']]);
     {const fk=Object.keys(FING);if(fk.length>1)seg('Digitação','Barroca (inglesa) é a mais comum no Brasil.','fing',fk.map(k=>[k,FING_NAMES[k]]));else card('Digitação','Barroca (inglesa), a mais comum no Brasil.');}
     rng('Velocidade do hino','Mais lento ajuda a aprender.','speed',40,120,5,v=>v+'%');
     seg('Modo de jogo','Normal: mantenha os furos certos tampados na hora da nota (como no instrumento). Fácil: basta tocar no tempo.','mode',[['normal','Normal'],['facil','Fácil']]);
