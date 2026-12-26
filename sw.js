@@ -1,5 +1,5 @@
 // Mude este número a CADA publicação nova no GitHub (v4 -> v5 -> v6...)
-const CACHE_NAME = 'dh-flauta-game-v6';
+const CACHE_NAME = 'dh-flauta-game-v7';
 const AUDIO_CACHE = 'dh-flauta-game-audios-v1'; // sons/hinos baixados: não apaga quando o app atualiza
 const CORE = ['./', './index.html', './manifest.json', './pro-config.js'];
 const EXTRA = [

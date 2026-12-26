@@ -102,14 +102,14 @@ h1{margin:6px 0 4px;font-size:2rem;letter-spacing:.5px;background:linear-gradien
 .prog{height:3px;background:#2a1a4a;flex:0 0 auto}
 .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold3),var(--gold2))}
 #staffWrap{flex:0 0 clamp(56px,15dvh,110px);position:relative;background:#0f0820;border-bottom:1px solid var(--line)}
-#hw{flex:1;position:relative;min-height:0;overflow:hidden;--colw:clamp(96px,30vw,150px)}
+#hw{flex:1;position:relative;min-height:0;overflow:hidden;touch-action:none;--colw:clamp(118px,36vw,168px)}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cdn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:5rem;font-weight:900;color:var(--gold2);text-shadow:0 0 30px #ff5fa8;pointer-events:none;z-index:3}
 .hcol{position:absolute;top:0;bottom:0;width:var(--colw);display:flex;flex-direction:column;justify-content:center;z-index:2;padding:0 6px calc(2px + env(safe-area-inset-bottom))}
 #colL{left:0;padding-left:calc(6px + env(safe-area-inset-left));transform:translateY(3dvh)}
 #colR{right:0;padding-right:calc(6px + env(safe-area-inset-right));transform:translateY(-9dvh)}
 .hcap{flex:0 0 auto;font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);text-align:center;padding:2px 0 0;pointer-events:none}
-.hrow{flex:0 0 clamp(74px,11.5dvh,104px);min-height:0;display:flex;align-items:center;gap:7px;touch-action:none}
+.hrow{flex:0 0 clamp(84px,13dvh,118px);min-height:0;display:flex;align-items:center;gap:7px;touch-action:none}
 #colL .hrow{justify-content:flex-end}
 #colR .hrow{justify-content:flex-start}
 .hb{border:0;padding:0;position:relative;border-radius:50%;touch-action:none;flex:0 0 auto;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
@@ -117,8 +117,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
  box-shadow:0 5px 0 #7a1850,0 9px 0 #2e0a1e,0 12px 16px #000c,inset 0 2px 3px #fff9;transition:transform .03s}
 .hb.full::before{content:"";position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle at 36% 28%,#fff2fa 0,#ff8cc0 30%,#d6489a 68%,#7a1850 100%);box-shadow:inset 0 -4px 7px #0007,inset 0 2px 3px #fffa,0 0 0 2px #55103a}
 .hb.full b{position:relative;z-index:1;color:#2e0a1e;font-size:clamp(.85rem,4.2dvh,1.4rem);font-weight:900}
-.hb.half{height:56%;max-height:52px;aspect-ratio:1;background:radial-gradient(circle at 34% 26%,#f0fffb 0,#a6f7e0 24%,#18bc98 60%,#07604c 100%);box-shadow:0 4px 0 #07604c,0 7px 10px #000b,inset 0 2px 3px #fff9,0 0 0 2px #a3236a}
+.hb.half{height:64%;max-height:62px;aspect-ratio:1;background:radial-gradient(circle at 34% 26%,#f0fffb 0,#a6f7e0 24%,#18bc98 60%,#07604c 100%);box-shadow:0 4px 0 #07604c,0 7px 10px #000b,inset 0 2px 3px #fff9,0 0 0 2px #a3236a}
 .hb.half b{color:#04382c;font-size:clamp(.7rem,3.2dvh,1.05rem);font-weight:900}
+.hrow:has(.half) .hb.full{height:80%}
+.hb{pointer-events:none}
 .hb.down{transform:translateY(5px);filter:brightness(1.18);box-shadow:0 0 0 #7a1850,0 2px 0 #2e0a1e,0 5px 8px #000b,0 0 30px #ff7fc0cc,inset 0 2px 3px #fff9}
 </style>
 </head>
@@ -855,12 +857,13 @@ function easyTap(){
     hitNote(p,Math.abs(p.t-t)<=pw);
 }
 // chamado a cada quadro: acerta a nota quando a posição dos dedos bate com a digitação dela
+function maskMatch(held,mask){for(let i=1;i<8;i++){const r=(mask>>(2*i))&3,h=(held>>(2*i))&3;if(r===0&&h!==0)return false;if(r===1&&h<1)return false;if(r===2&&h!==2)return false;}return true;}
 function checkPosition(t){
     const maxW=.22*HW(),pw=.075*HW();
     for(const n of G.chart){
         if(n.t>t)break;
         if(n.st!==0||t>n.t+maxW)continue;
-        if(G.held===n.mask){hitNote(n,t-n.t<=pw);return;}
+        if(maskMatch(G.held,n.mask)){hitNote(n,t-n.t<=pw);return;}
     }
 }
 function hitNote(n,perfect){
@@ -876,12 +879,37 @@ function updateHud(){
     $('gScore').textContent=G.score.toLocaleString('pt-BR');
     const done=G.hits+G.misses;$('gAcc').textContent=(done?Math.round(100*G.hits/done):100)+'%'+(G.combo>=5?' · x'+G.combo:'');
 }
-function bindHB(el,i,st){
-    const dn=e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(_){ }ctlDown(i,st);};
-    const up=e=>{e.preventDefault();ctlUp(i,st);};
-    el.addEventListener('pointerdown',dn);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);
-    el.addEventListener('contextmenu',e=>e.preventDefault());
+function bindHB(el,i,st){el.addEventListener('contextmenu',e=>e.preventDefault());}
+/* Toque sensível: cada dedo é rastreado e vale o furo mais próximo do toque,
+   com área maior que o círculo desenhado (multitouch simultâneo). */
+const ptrHole=new Map();
+function holeAt(x,y){
+    let best=null,bs=1e9;
+    document.querySelectorAll('.hb').forEach(b=>{const r=b.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,rad=r.width/2;
+        const d=Math.hypot(x-cx,y-cy),lim=Math.max(rad+20,56);
+        if(d<=lim&&d/Math.max(rad,1)<bs){bs=d/Math.max(rad,1);best={i:+b.dataset.h,st:+b.dataset.s};}});
+    return best;
 }
+function ptrRefresh(){ /* posição = união de todos os dedos na tela */
+    if(!G||!G.lane)return;const before=G.held;
+    for(let i=1;i<8;i++)G.lane[i]=0;
+    ptrHole.forEach(h=>{G.lane[h.i]=Math.max(G.lane[h.i],h.st);});
+    G.held=holdMask();for(let i=1;i<8;i++)paintHole(i);
+    if(G.held!==before&&CUR.mode==='facil')easyTap();
+}
+function ptrSet(e){
+    const h=holeAt(e.clientX,e.clientY),old=ptrHole.get(e.pointerId);
+    if(h)ptrHole.set(e.pointerId,h);else ptrHole.delete(e.pointerId);
+    if(!old||!h||h.i!==old.i||h.st!==old.st)ptrRefresh();
+}
+function ptrEnd(e){if(ptrHole.delete(e.pointerId))ptrRefresh();}
+(function(){const hw=$('hw');if(!hw)return;
+    hw.addEventListener('pointerdown',e=>{e.preventDefault();try{hw.setPointerCapture(e.pointerId);}catch(_){ }ptrSet(e);});
+    hw.addEventListener('pointermove',e=>{if(ptrHole.has(e.pointerId)){e.preventDefault();ptrSet(e);}});
+    hw.addEventListener('pointerup',e=>{e.preventDefault();ptrEnd(e);});
+    hw.addEventListener('pointercancel',ptrEnd);
+    hw.addEventListener('contextmenu',e=>e.preventDefault());
+})();
 // monta as duas colunas de furos nas laterais. Espelhado (celular com a traseira no peito): a esquerda da tela é a mão DIREITA.
 function buildHoles(){
     const L=$('colL'),R=$('colR');L.innerHTML='';R.innerHTML='';
